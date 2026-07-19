@@ -1,6 +1,6 @@
 # Architecture Overview
 
-This project implements a real-time AWS security monitoring pipeline.
+This completed lab implemented a periodically polled AWS security-monitoring pipeline. The observed Splunk SQS input used a 600-second polling interval, so the repository does not claim real-time detection.
 
 ## Data Flow
 
@@ -11,8 +11,15 @@ This project implements a real-time AWS security monitoring pipeline.
 5. Splunk polls SQS and retrieves logs
 6. Events are indexed and searchable in Splunk
 
-## Design Benefits
+## Design benefits
 
 - Decoupled ingestion pipeline
-- Real-time event-driven processing
-- Scalable and production-relevant architecture
+- Event-driven notification delivery with periodic collection
+- A useful learning pattern for resilient ingestion
+
+## Limitations
+
+- Configuration was manual; no Terraform or CloudFormation is included.
+- The retained evidence does not establish throughput, end-to-end latency, or failure recovery.
+- Standard and FIFO SNS/SQS states appeared during setup; the screenshots did not provide a single reproducible final-state record.
+- AI-assisted triage and automated response were planned but not implemented.
