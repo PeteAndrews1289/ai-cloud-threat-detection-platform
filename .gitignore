@@ -1,0 +1,14 @@
+.DS_Store
+
+# Keep raw telemetry and exports out of the public portfolio repository.
+*.log
+*.jsonl
+*.ndjson
+raw/
+exports/
+
+# Use sanitized, purpose-built evidence instead of console captures.
+screenshots/
+*.png
+*.jpg
+*.jpeg

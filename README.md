@@ -1,148 +1,97 @@
-# AI Cloud Threat Detection Platform
+# AWS CloudTrail → Splunk Detection Lab
 
-## Overview
+[![Documentation checks](https://github.com/PeteAndrews1289/ai-cloud-threat-detection-platform/actions/workflows/validate.yml/badge.svg)](https://github.com/PeteAndrews1289/ai-cloud-threat-detection-platform/actions/workflows/validate.yml)
 
-This project demonstrates an event-driven AWS cloud security monitoring pipeline integrated with Splunk. It addresses a common cloud security problem: CloudTrail logs are valuable, but they need reliable delivery, parsing, and SIEM integration before they become useful for detection and triage.
+A completed, decommissioned lab that routed AWS CloudTrail management events through S3, SNS, and SQS into Splunk for investigation and starter detection development.
 
-The platform captures AWS management activity with CloudTrail, stores logs in S3, uses SNS and SQS for event-driven delivery, and ingests events into Splunk through the Splunk Add-on for AWS. The repository also includes setup notes, architecture documentation, detection query notes, and screenshots showing the AWS-to-Splunk pipeline.
+> **Portfolio status:** the lab infrastructure and credentials were dismantled after the exercise. AI-assisted triage was a planned extension, not part of the implemented system. Original console captures were removed from the current branch because they contained retired credential identifiers, account IDs, public IPs, and resource names.
 
-The long-term direction is to extend the platform with an AI-assisted triage layer that can summarize suspicious cloud activity and help analysts understand events faster. The current implementation focuses on the logging and detection foundation.
+![Sanitized CloudTrail to Splunk evidence summary](docs/images/cloudtrail-splunk-evidence.svg)
 
-## Key Features
+## What the lab demonstrated
 
-- Enabled AWS CloudTrail for AWS management event logging.
-- Configured S3 as the centralized CloudTrail log storage layer.
-- Created SNS notifications for new CloudTrail log objects.
-- Created an SQS queue and dead-letter queue for reliable message delivery.
-- Configured IAM permissions for Splunk ingestion.
-- Integrated Splunk with AWS using the Splunk Add-on for AWS.
-- Verified live CloudTrail event ingestion into Splunk.
-- Added detection query notes for failed API calls, IAM privilege changes, root usage, and reconnaissance activity.
-- Included screenshots of SNS, SQS, IAM, CloudTrail/Splunk ingestion, and pipeline configuration.
+| Evidence | Bounded result |
+| --- | ---: |
+| CloudTrail events observed in Splunk | 647 |
+| Splunk SQS polling interval shown during the lab | 600 seconds |
+| Starter SPL searches documented | 6 |
+| Implemented data path | CloudTrail → S3 → SNS → SQS → Splunk |
+| AI/LLM component | Not implemented |
+| Infrastructure as code | Not implemented |
+
+These numbers describe one lab observation, not a scale, latency, or production-readiness benchmark. See [Evidence and limitations](docs/evidence-and-limitations.md).
 
 ## Architecture
 
-The platform uses CloudTrail as the activity source and S3 as the durable log store. When new logs arrive in S3, SNS publishes a notification to SQS. Splunk polls SQS, retrieves the referenced CloudTrail logs, and indexes the events for detection and analysis.
-
 ```mermaid
 flowchart LR
-    AWS[AWS Account Activity] --> CloudTrail[AWS CloudTrail]
-    CloudTrail --> S3[S3 Log Bucket]
-    S3 --> SNS[SNS Topic]
-    SNS --> SQS[SQS Queue]
+    Activity[AWS management activity] --> CloudTrail[CloudTrail]
+    CloudTrail --> S3[S3 log bucket]
+    S3 --> SNS[SNS notification]
+    SNS --> SQS[SQS queue and DLQ]
     SQS --> SplunkTA[Splunk Add-on for AWS]
     SplunkTA --> Splunk[Splunk Enterprise]
-    Splunk --> Queries[Detection Queries]
-    Queries --> Analyst[Cloud Security Analyst]
+    Splunk --> Detections[Starter SPL searches]
+    Detections --> Analyst[Analyst triage]
 ```
 
-## Tools & Technologies
+S3 provided durable log storage; SNS and SQS decoupled object creation from collection; the Splunk Add-on for AWS polled SQS and retrieved the referenced CloudTrail objects. With the observed 600-second poll interval, this should be described as periodic ingestion—not real-time detection.
 
-### Cloud / Infrastructure
+## Detection coverage
 
-- AWS CloudTrail
-- Amazon S3
-- Amazon SNS
-- Amazon SQS
-- IAM
+The repository contains starter searches for:
 
-### Security Tools
+1. failed AWS API calls;
+2. IAM privilege changes;
+3. root account usage;
+4. reconnaissance-style API activity;
+5. security group changes; and
+6. S3 policy or ACL changes.
 
-- Splunk Enterprise
-- Splunk Add-on for AWS
-- CloudTrail event analysis
+Each search still needs an environment-specific index, schedule, threshold, suppression strategy, and validation fixture before it should become a production alert. The queries and initial triage guidance are in [detections/detection-queries.md](detections/detection-queries.md).
 
-### Programming / Scripting
+## Engineering decisions and lessons
 
-- Splunk Search Processing Language
-- AWS configuration workflows
-- Markdown-based setup documentation
+- **Decoupled delivery:** SQS buffered notifications between AWS storage and Splunk collection, while a dead-letter queue provided a failure destination.
+- **Evidence before automation:** confirming searchable CloudTrail data was a prerequisite for alerting or AI-assisted triage.
+- **Least privilege matters:** an early manual setup used broader IAM access than a production collector should receive. That configuration was decommissioned and is documented as a limitation, not a recommended pattern.
+- **Console configuration is difficult to reproduce:** the lab was configured manually. A credible next version should use Terraform and policy tests.
+- **Detection names are not validation:** the six searches are hypotheses until exercised against sanitized fixtures with expected matches and false-positive cases.
 
-### Monitoring / Logging
+## Repository map
 
-- CloudTrail management events
-- S3 log object notifications
-- SQS-based Splunk ingestion
-- Splunk indexed `aws:cloudtrail` events
+```text
+architecture/                 Data-flow notes
+detections/                   Six starter SPL searches and triage guidance
+docs/                         Sanitized evidence summary and limitations
+ingestion/                    Splunk collection notes
+setup/                        High-level AWS configuration notes
+.github/workflows/validate.yml  Documentation and evidence-hygiene checks
+```
 
-### Automation / CI/CD
+## Scope boundaries
 
-- Event-driven log delivery through SNS and SQS
-- No application CI/CD pipeline is included in this repository
+This repository does **not** claim:
 
-## Security Concepts Demonstrated
+- an implemented AI or LLM triage layer;
+- automated response or containment;
+- production-grade detection latency;
+- reproducible infrastructure as code;
+- validated detection precision or recall; or
+- a least-privilege reference deployment.
 
-This project demonstrates cloud logging architecture, SIEM integration, detection engineering, identity monitoring, and event-driven security data ingestion. It shows how CloudTrail events can be delivered to Splunk in a more scalable and reliable way than manual log downloads.
+Those boundaries are intentional: the current artifact is evidence of a completed CloudTrail-to-Splunk ingestion and detection-learning exercise.
 
-The detection notes focus on cloud behaviors that matter to analysts: failed API calls, IAM privilege changes, root account usage, and reconnaissance-style `List*` or `Describe*` activity. These detections form a foundation for cloud threat monitoring and triage.
+## Best next iteration
 
-The project also demonstrates the operational value of decoupled ingestion. SNS and SQS help buffer log notifications and make the pipeline more resilient than a direct one-step upload process.
+Rather than creating another broad concept repository, the strongest continuation would be to fold this telemetry path into the existing SOAR case study:
 
-## Implementation Steps
+1. recreate the AWS path with Terraform and scoped IAM;
+2. add sanitized CloudTrail fixtures;
+3. express detections as code with ATT&CK mappings, thresholds, expected results, false positives, and triage steps;
+4. test detections in CI; and
+5. drive an authenticated, auditable analyst-approval workflow from a validated alert.
 
-1. Enabled CloudTrail management event logging.
-2. Configured S3 as the CloudTrail log destination.
-3. Created an SNS topic for new log notifications.
-4. Created an SQS queue and dead-letter queue for reliable delivery.
-5. Configured an SNS-to-SQS subscription.
-6. Added an S3 bucket notification policy so S3 can publish to SNS.
-7. Created an IAM user and permissions for Splunk ingestion.
-8. Installed and configured the Splunk Add-on for AWS.
-9. Configured Splunk to poll SQS and retrieve CloudTrail logs from S3.
-10. Verified live CloudTrail event ingestion in Splunk.
-11. Documented initial detection queries for cloud security monitoring.
+## Responsible use
 
-## Results / Findings
-
-The project produced a working AWS-to-Splunk ingestion pipeline for CloudTrail events. Screenshots in the repository show the SNS/SQS components, the SQS input in Splunk, AWS/Splunk configuration, IAM user creation, and live CloudTrail events appearing in Splunk.
-
-The detection notes provide starter searches for failed API calls, IAM privilege changes, root account usage, and reconnaissance activity. These searches establish a foundation for higher-fidelity alerting and future AI-assisted triage.
-
-The project also shows the importance of IAM scoping for security tooling. Splunk needs enough access to read S3 objects and SQS messages, but that access should be limited to the logging resources required for ingestion.
-
-## Screenshots
-
-Existing screenshots in this repository:
-
-- `sns-topic-created.png`
-- `sns-topic-policy-s3-publish.png`
-- `sns-sqs-subscription.png`
-- `sqs-dlq-config.png`
-- `sns-sqs-pipeline.png`
-- `splunk-sqs-input-active.png`
-- `aws-splunk-configuration.png`
-- `splunk-cloudtrail-live-events.png`
-- `iam-user-created.png`
-
-Suggested additional screenshots:
-
-- `screenshots/cloudtrail-configuration.png`
-- `screenshots/s3-bucket-notification.png`
-- `screenshots/failed-api-detection.png`
-- `screenshots/iam-privilege-change-detection.png`
-- `screenshots/root-account-usage-detection.png`
-- `screenshots/architecture.png`
-
-## Challenges & Lessons Learned
-
-- Reliable cloud log ingestion requires multiple AWS services to be configured correctly together.
-- IAM permissions for SIEM ingestion must balance functionality with least privilege.
-- CloudTrail events become much more useful once they are normalized and searchable in a SIEM.
-- SNS and SQS add resilience by decoupling log creation from SIEM ingestion.
-- The AI triage layer should be added only after the logging and detection foundation is stable.
-
-## Relevance to Security Roles
-
-This project maps to Cloud Security Analyst, SOC Analyst, Detection Engineer, and Security Engineer responsibilities. It demonstrates cloud log pipeline design, CloudTrail analysis, Splunk ingestion, detection query development, and IAM-aware security tooling.
-
-It is also relevant to AI Security Engineer roles because the project lays the groundwork for an AI-assisted security analysis layer on top of cloud telemetry.
-
-## Future Improvements
-
-- Implement the AI triage assistant on top of the Splunk detection workflow.
-- Add alert rules for the documented detection queries.
-- Add severity, triage steps, and false-positive notes for each detection.
-- Add Terraform or CloudFormation to recreate the pipeline repeatably.
-- Move screenshots into a dedicated `screenshots/` directory.
-- Add sanitized sample CloudTrail events and expected Splunk outputs.
-- Add architecture diagrams as both Mermaid and image files.
+Use synthetic or deliberately sanitized telemetry in public examples. Do not commit credentials, access-key identifiers, account IDs, public IPs, customer data, or raw CloudTrail exports. The validation workflow checks the current tree for several common identifier patterns, but it is a guardrail—not a substitute for review.
