@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-xmllint --noout docs/images/cloudtrail-splunk-evidence.svg
+python3 - <<'PY'
+from pathlib import Path
+from xml.etree import ElementTree
+
+ElementTree.parse(Path("docs/images/cloudtrail-splunk-evidence.svg"))
+PY
 
 if find . -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) -print -quit | grep -q .; then
   echo 'Raster screenshots are not allowed in this sanitized evidence branch.' >&2
