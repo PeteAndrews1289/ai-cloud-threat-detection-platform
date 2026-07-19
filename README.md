@@ -2,6 +2,8 @@
 
 [![Documentation checks](https://github.com/PeteAndrews1289/ai-cloud-threat-detection-platform/actions/workflows/validate.yml/badge.svg)](https://github.com/PeteAndrews1289/ai-cloud-threat-detection-platform/actions/workflows/validate.yml)
 
+> **Repository status — historical and consolidated:** This completed lab remains available as evidence of the original CloudTrail-to-Splunk work. Its bounded telemetry and starter searches continue in the tested [AegisSOAR case study](https://github.com/PeteAndrews1289/aws-automated-soar-playbook), while executable AWS detection hypotheses with synthetic regression fixtures live in the [Detection Engineering Lab](https://github.com/PeteAndrews1289/detection-engineering-lab). No new implementation work is planned here.
+
 A completed, decommissioned lab that routed AWS CloudTrail management events through S3, SNS, and SQS into Splunk for investigation and starter detection development.
 
 > **Portfolio status:** the lab infrastructure and credentials were dismantled after the exercise. AI-assisted triage was a planned extension, not part of the implemented system. Original console captures were removed from the current branch because they contained retired credential identifiers, account IDs, public IPs, and resource names.
